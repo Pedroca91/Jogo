@@ -1,0 +1,122 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/jogo_simulacao_vida/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model GameSave {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Identificação
+  saveName  String   @default("Meu Jogo")
+  
+  // Estado do jogo
+  gamePhase     String   // "route_selection", "academic", "entrepreneurship", "ended"
+  currentTurn   Int      @default(0)
+  playerAge     Int      @default(18)
+  
+  // Escolhas principais
+  chosenRoute   String?  // "academic" ou "entrepreneurship"
+  academicCourse String? // "engenharia", "administracao", "direito", "medicina"
+  businessType   String? // "hamburgueria", "ecommerce", "startup", "franquia"
+  
+  // Estatísticas do jogador
+  money         Float    @default(0)
+  reputation    Int      @default(50)
+  mentalHealth  Int      @default(70)
+  
+  // Situação acadêmica (se rota acadêmica)
+  currentSemester Int?    @default(1)
+  gradeAverage    Float?  @default(7.0)
+  hasGraduated    Boolean @default(false)
+  
+  // Situação financeira
+  monthlyIncome   Float   @default(0)
+  monthlyExpenses Float   @default(0)
+  hasJob          Boolean @default(false)
+  jobTitle        String?
+  salary          Float?
+  
+  // Negócio (se rota empreendedorismo)
+  businessName    String?
+  businessRevenue Float?  @default(0)
+  businessExpenses Float? @default(0)
+  hasEmployees    Int?    @default(0)
+  suspicionLevel  Int?    @default(0) // Para atividades ilícitas
+  
+  // Relacionamentos
+  hasPartner      Boolean @default(false)
+  partnerName     String?
+  relationshipYears Float? @default(0)
+  isMarried       Boolean @default(false)
+  
+  // Moradia
+  housingType     String  @default("pais") // "pais", "republica", "apartamento"
+  housingCost     Float   @default(0)
+  
+  // Status legal
+  hasDebt         Boolean @default(false)
+  debtAmount      Float   @default(0)
+  isInPrison      Boolean @default(false)
+  prisonMonthsLeft Int?   @default(0)
+  hasBeenArrested Boolean @default(false)
+  
+  // Investimentos
+  investmentSavings Float @default(0)
+  investmentCDB     Float @default(0)
+  investmentStocks  Float @default(0)
+  
+  // Estado do jogo
+  gameEnded       Boolean @default(false)
+  endingType      String? // "sucesso_empresarial", "carreira_consolidada", etc
+  
+  // Relacionamentos
+  events       Event[]
+  achievements Achievement[]
+  
+  @@index([updatedAt])
+}
+
+model Event {
+  id          String   @id @default(cuid())
+  createdAt   DateTime @default(now())
+  
+  gameSaveId  String
+  gameSave    GameSave @relation(fields: [gameSaveId], references: [id], onDelete: Cascade)
+  
+  turn        Int
+  eventType   String   // "decisao", "aleatorio", "consequencia"
+  eventTitle  String
+  eventDescription String @db.Text
+  
+  choiceMade  String?  // A escolha que o jogador fez
+  
+  // Impactos
+  moneyImpact       Float?  @default(0)
+  reputationImpact  Int?    @default(0)
+  mentalHealthImpact Int?   @default(0)
+  
+  @@index([gameSaveId, turn])
+}
+
+model Achievement {
+  id          String   @id @default(cuid())
+  unlockedAt  DateTime @default(now())
+  
+  gameSaveId  String
+  gameSave    GameSave @relation(fields: [gameSaveId], references: [id], onDelete: Cascade)
+  
+  achievementKey String // "primeiro_milhao", "formado", "falencia", etc
+  achievementName String
+  achievementDescription String @db.Text
+  
+  @@unique([gameSaveId, achievementKey])
+  @@index([gameSaveId])
+}
